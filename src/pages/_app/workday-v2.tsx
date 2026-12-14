@@ -81,6 +81,7 @@ import { dayjs } from "@/lib/dayjs"
 import { parseTimeInput } from "@/lib/time-input"
 import {
   formatClockTime,
+  formatDateLong,
   formatDateWithWeekday,
   formatDurationMinutes,
   formatSeconds,
@@ -1521,8 +1522,8 @@ function PunchDrawer({
                                         Data
                                       </span>
                                       <Input
-                                        type="date"
-                                        value={getDayKey(draftDate)}
+                                        value={formatDateLong(draftDate)}
+                                        readOnly
                                         disabled
                                         onKeyDown={handleEditKeyDown}
                                         className="h-10 min-w-0 rounded-xl bg-background"
