@@ -2,6 +2,8 @@ import { dayjs } from "@/lib/dayjs"
 import {
   dayNoteSchema,
   dayNotesSchema,
+  fixedNoteSchema,
+  fixedNotesSchema,
   projectSchema,
   projectsSchema,
   punchRecordsSchema,
@@ -9,6 +11,7 @@ import {
   vacationSchema,
   vacationsSchema,
   type DayNote,
+  type FixedNote,
   type Project,
   type PunchRecord,
   type TaskEntry,
@@ -53,6 +56,13 @@ type VacationRow = {
 type DayNoteRow = {
   id: string
   entry_date: string
+  content: string
+  created_at: string
+  updated_at: string
+}
+
+type FixedNoteRow = {
+  id: string
   content: string
   created_at: string
   updated_at: string
@@ -176,6 +186,24 @@ function toDayNoteRow(note: DayNote): DayNoteRow {
   return {
     id: note.id,
     entry_date: note.date,
+    content: note.content,
+    created_at: note.createdAt,
+    updated_at: note.updatedAt,
+  }
+}
+
+function toFixedNote(row: FixedNoteRow): FixedNote {
+  return {
+    id: row.id,
+    content: row.content ?? "",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+function toFixedNoteRow(note: FixedNote): FixedNoteRow {
+  return {
+    id: note.id,
     content: note.content,
     created_at: note.createdAt,
     updated_at: note.updatedAt,
@@ -420,4 +448,41 @@ export async function updateDayNote(
   })
   const row = response.data[0]
   return dayNoteSchema.parse(toDayNote(row))
+}
+
+export async function listFixedNotes(): Promise<FixedNote[]> {
+  const response = await supabaseHttp.get<FixedNoteRow[]>("/fixed_notes", {
+    params: { select: "*", order: "created_at.asc" },
+  })
+  return fixedNotesSchema.parse(response.data.map(toFixedNote))
+}
+
+export async function createFixedNote(note: FixedNote): Promise<FixedNote> {
+  const response = await supabaseHttp.post<FixedNoteRow[]>(
+    "/fixed_notes",
+    toFixedNoteRow(note),
+    {
+      params: { select: "*" },
+      headers: { Prefer: "return=representation" },
+    }
+  )
+  const row = response.data[0]
+  return fixedNoteSchema.parse(toFixedNote(row))
+}
+
+export async function updateFixedNote(
+  id: string,
+  updates: Partial<Omit<FixedNote, "id">>
+): Promise<FixedNote> {
+  const rowUpdates: Partial<FixedNoteRow> = {}
+  if (updates.content !== undefined) rowUpdates.content = updates.content
+  if (updates.createdAt !== undefined) rowUpdates.created_at = updates.createdAt
+  rowUpdates.updated_at = new Date().toISOString()
+
+  const response = await supabaseHttp.patch<FixedNoteRow[]>("/fixed_notes", rowUpdates, {
+    params: { id: `eq.${id}`, select: "*" },
+    headers: { Prefer: "return=representation" },
+  })
+  const row = response.data[0]
+  return fixedNoteSchema.parse(toFixedNote(row))
 }

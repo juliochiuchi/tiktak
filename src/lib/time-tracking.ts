@@ -30,6 +30,13 @@ export type DayNote = {
   updatedAt: string
 }
 
+export type FixedNote = {
+  id: string
+  content: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type Project = {
   id: string
   name: string
@@ -85,6 +92,15 @@ export const dayNoteSchema = z.object({
 })
 
 export const dayNotesSchema = z.array(dayNoteSchema)
+
+export const fixedNoteSchema = z.object({
+  id: z.string(),
+  content: z.string().default(""),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+export const fixedNotesSchema = z.array(fixedNoteSchema)
 
 export const projectSchema = z.object({
   id: z.string(),

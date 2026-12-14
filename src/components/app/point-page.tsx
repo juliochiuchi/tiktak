@@ -459,8 +459,8 @@ export function PointPage({ activeDayKey }: PointPageProps) {
                             }}
                           >
                             <div className="flex flex-col gap-4">
-                              <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_8.5rem]">
-                                <label className="space-y-1.5">
+                              <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_8.5rem]">
+                                <label className="min-w-0 space-y-1.5">
                                   <span className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                                     Data
                                   </span>
@@ -469,11 +469,11 @@ export function PointPage({ activeDayKey }: PointPageProps) {
                                     value={getDayKey(draftDate)}
                                     disabled
                                     onKeyDown={handleEditKeyDown}
-                                    className="h-10 rounded-xl bg-background"
+                                    className="h-10 min-w-0 rounded-xl bg-background"
                                   />
                                 </label>
 
-                                <label className="space-y-1.5">
+                                <label className="min-w-0 space-y-1.5">
                                   <span className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                                     Hora
                                   </span>
@@ -483,7 +483,7 @@ export function PointPage({ activeDayKey }: PointPageProps) {
                                     onKeyDown={handleEditKeyDown}
                                     placeholder="HH:MM"
                                     disabled={draftType === "holiday"}
-                                    className="h-10 rounded-xl bg-background"
+                                    className="h-10 min-w-0 rounded-xl bg-background"
                                   />
                                 </label>
                               </div>

@@ -19,7 +19,9 @@ import {
   Copy,
   ListChecks,
   PlaneTakeoff,
+  Pin,
   StickyNote,
+  TriangleAlert,
 } from "lucide-react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -27,6 +29,7 @@ import { useForm } from "react-hook-form"
 import { DatePicker } from "@/components/app/date-picker"
 import { ConfirmDialog } from "@/components/app/confirm-dialog"
 import { DayNoteDialog } from "@/components/app/day-note-dialog"
+import { FixedNoteDialog } from "@/components/app/fixed-note-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -65,6 +68,7 @@ import { useTaskEntries } from "@/hooks/use-task-entries"
 import { useProjects } from "@/hooks/use-projects"
 import { useVacations } from "@/hooks/use-vacations"
 import { useDayNotes } from "@/hooks/use-day-notes"
+import { useFixedNote } from "@/hooks/use-fixed-note"
 import {
   getRecordsForDay,
   getWorkedMinutesForDay,
@@ -180,6 +184,7 @@ function WorkdayV2() {
   const [tasksDrawerOpen, setTasksDrawerOpen] = React.useState(false)
   const [vacationDrawerOpen, setVacationDrawerOpen] = React.useState(false)
   const [noteDialogOpen, setNoteDialogOpen] = React.useState(false)
+  const [fixedNoteDialogOpen, setFixedNoteDialogOpen] = React.useState(false)
 
   const { records, reload: reloadPunchRecords } = usePunchRecords()
   const { entries, reload: reloadTaskEntries } = useTaskEntries()
@@ -191,6 +196,12 @@ function WorkdayV2() {
     reload: reloadDayNotes,
     saveNote,
   } = useDayNotes()
+  const {
+    note: fixedNote,
+    isLoading: fixedNoteLoading,
+    reload: reloadFixedNote,
+    saveNote: saveFixedNote,
+  } = useFixedNote()
 
   const selectedDayKey = getDayKey(selectedDate)
   const activeNote = dayNotes.find((note) => note.date === selectedDayKey)
@@ -206,7 +217,15 @@ function WorkdayV2() {
     void reloadProjects()
     void reloadVacations()
     void reloadDayNotes()
-  }, [reloadPunchRecords, reloadTaskEntries, reloadProjects, reloadVacations, reloadDayNotes])
+    void reloadFixedNote()
+  }, [
+    reloadPunchRecords,
+    reloadTaskEntries,
+    reloadProjects,
+    reloadVacations,
+    reloadDayNotes,
+    reloadFixedNote,
+  ])
 
   const { weekStart, weekEnd, weekDayKeys } = React.useMemo(() => {
     const weekStart = dayjs(selectedDate).startOf("week").toDate()
@@ -288,6 +307,9 @@ function WorkdayV2() {
     [selectedDayKey, entries]
   )
   const totalTaskMinutes = getMinutesForDate(entries, selectedDayKey)
+  const hasUnloggedDayTasks = activeEntries.some((entry) => !entry.logged)
+  const allDayTasksLogged =
+    activeEntries.length > 0 && activeEntries.every((entry) => entry.logged)
 
   function navigateWeek(direction: -1 | 1) {
     const next = dayjs(selectedDate)
@@ -347,6 +369,15 @@ function WorkdayV2() {
           >
             <PlaneTakeoff className="size-4" />
             Gerenciar férias
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 justify-center gap-2 rounded-2xl px-4 sm:px-5 sm:self-end"
+            onClick={() => setFixedNoteDialogOpen(true)}
+          >
+            <Pin className="size-4" />
+            Notas fixas
           </Button>
         </div>
       </header>
@@ -583,8 +614,7 @@ function WorkdayV2() {
               <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
                 <Button
                   type="button"
-                  variant="outline"
-                  className="h-14 w-full justify-center gap-2 rounded-2xl border-transparent bg-emerald-600 px-5 text-base text-white hover:bg-emerald-600/90 hover:text-white dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-500/90 dark:hover:text-emerald-950"
+                  className="h-14 w-full justify-center gap-2 rounded-2xl px-5 text-base"
                   onClick={() => setPunchDrawerOpen(true)}
                 >
                   <Clock className="size-5 shrink-0" />
@@ -592,7 +622,7 @@ function WorkdayV2() {
                     <span className="text-sm font-semibold leading-none">
                       Bater ponto
                     </span>
-                    <span className="mt-1 text-[0.7rem] font-normal text-white/80 dark:text-emerald-950/70">
+                    <span className="mt-1 text-[0.7rem] font-normal text-primary-foreground/80">
                       {todayRecords.length} registros
                     </span>
                   </div>
@@ -600,7 +630,7 @@ function WorkdayV2() {
 
                 <Button
                   type="button"
-                  className="h-14 w-full justify-center gap-2 rounded-2xl bg-indigo-600 px-5 text-base text-white hover:bg-indigo-600/90 dark:bg-indigo-500 dark:text-indigo-950 dark:hover:bg-indigo-500/90"
+                  className="relative h-14 w-full justify-center gap-2 rounded-2xl px-5 text-base"
                   onClick={() => setTasksDrawerOpen(true)}
                 >
                   <ListChecks className="size-5 shrink-0" />
@@ -608,10 +638,32 @@ function WorkdayV2() {
                     <span className="text-sm font-semibold leading-none">
                       Tarefas
                     </span>
-                    <span className="mt-1 text-[0.7rem] font-normal text-white/80 dark:text-indigo-950/70">
+                    <span className="mt-1 text-[0.7rem] font-normal text-primary-foreground/80">
                       {activeEntries.length} tarefas
                     </span>
                   </div>
+                  {(hasUnloggedDayTasks || allDayTasksLogged) && (
+                    <span
+                      role="img"
+                      aria-label={
+                        hasUnloggedDayTasks
+                          ? "Existem tarefas cadastradas não logadas"
+                          : "Todas as tarefas cadastradas estão logadas"
+                      }
+                      className={cn(
+                        "pointer-events-none absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full text-white ring-2 ring-background",
+                        hasUnloggedDayTasks
+                          ? "bg-amber-500 dark:bg-amber-400 dark:text-amber-950"
+                          : "bg-emerald-600 dark:bg-emerald-500 dark:text-emerald-950"
+                      )}
+                    >
+                      {hasUnloggedDayTasks ? (
+                        <TriangleAlert className="size-3.5" />
+                      ) : (
+                        <Check className="size-3.5" />
+                      )}
+                    </span>
+                  )}
                 </Button>
 
                 <Button
@@ -687,6 +739,14 @@ function WorkdayV2() {
         note={activeNote}
         isLoading={dayNotesLoading}
         onSave={(content) => saveNote(selectedDayKey, content).then(() => undefined)}
+      />
+
+      <FixedNoteDialog
+        open={fixedNoteDialogOpen}
+        onOpenChange={setFixedNoteDialogOpen}
+        note={fixedNote ?? undefined}
+        isLoading={fixedNoteLoading}
+        onSave={(content) => saveFixedNote(content).then(() => undefined)}
       />
     </div>
   )
@@ -1455,8 +1515,8 @@ function PunchDrawer({
                                 }}
                               >
                                 <div className="flex flex-col gap-4">
-                                  <div className="grid gap-3">
-                                    <label className="space-y-1.5">
+                                  <div className="grid grid-cols-1 gap-3">
+                                    <label className="min-w-0 space-y-1.5">
                                       <span className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                                         Data
                                       </span>
@@ -1465,11 +1525,11 @@ function PunchDrawer({
                                         value={getDayKey(draftDate)}
                                         disabled
                                         onKeyDown={handleEditKeyDown}
-                                        className="h-10 rounded-xl bg-background"
+                                        className="h-10 min-w-0 rounded-xl bg-background"
                                       />
                                     </label>
 
-                                    <label className="space-y-1.5">
+                                    <label className="min-w-0 space-y-1.5">
                                       <span className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                                         Hora
                                       </span>
@@ -1479,7 +1539,7 @@ function PunchDrawer({
                                         onKeyDown={handleEditKeyDown}
                                         placeholder="HH:MM"
                                         disabled={draftType === "holiday"}
-                                        className="h-10 rounded-xl bg-background"
+                                        className="h-10 min-w-0 rounded-xl bg-background"
                                       />
                                     </label>
                                   </div>

@@ -169,3 +169,15 @@
     background: transparent;
   }
 }
+
+/* iOS Safari dá zoom automático na página ao focar campos de texto cuja
+   fonte é menor que 16px. Em dispositivos de toque, garante 16px nos campos
+   editáveis para impedir o zoom ao focar (ex.: horários, textos e anotações). */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]) {
+    font-size: 16px;
+  }
+}
