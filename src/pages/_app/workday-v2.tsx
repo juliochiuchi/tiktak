@@ -19,12 +19,14 @@ import {
   Copy,
   ListChecks,
   PlaneTakeoff,
+  StickyNote,
 } from "lucide-react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
 import { DatePicker } from "@/components/app/date-picker"
 import { ConfirmDialog } from "@/components/app/confirm-dialog"
+import { DayNoteDialog } from "@/components/app/day-note-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -62,6 +64,7 @@ import { usePunchRecords } from "@/hooks/use-punch-records"
 import { useTaskEntries } from "@/hooks/use-task-entries"
 import { useProjects } from "@/hooks/use-projects"
 import { useVacations } from "@/hooks/use-vacations"
+import { useDayNotes } from "@/hooks/use-day-notes"
 import {
   getRecordsForDay,
   getWorkedMinutesForDay,
@@ -176,13 +179,21 @@ function WorkdayV2() {
   const [punchDrawerOpen, setPunchDrawerOpen] = React.useState(false)
   const [tasksDrawerOpen, setTasksDrawerOpen] = React.useState(false)
   const [vacationDrawerOpen, setVacationDrawerOpen] = React.useState(false)
+  const [noteDialogOpen, setNoteDialogOpen] = React.useState(false)
 
   const { records, reload: reloadPunchRecords } = usePunchRecords()
   const { entries, reload: reloadTaskEntries } = useTaskEntries()
   const { reload: reloadProjects } = useProjects()
   const { vacations, reload: reloadVacations } = useVacations()
+  const {
+    notes: dayNotes,
+    isLoading: dayNotesLoading,
+    reload: reloadDayNotes,
+    saveNote,
+  } = useDayNotes()
 
   const selectedDayKey = getDayKey(selectedDate)
+  const activeNote = dayNotes.find((note) => note.date === selectedDayKey)
 
   React.useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 1000)
@@ -194,7 +205,8 @@ function WorkdayV2() {
     void reloadTaskEntries()
     void reloadProjects()
     void reloadVacations()
-  }, [reloadPunchRecords, reloadTaskEntries, reloadProjects, reloadVacations])
+    void reloadDayNotes()
+  }, [reloadPunchRecords, reloadTaskEntries, reloadProjects, reloadVacations, reloadDayNotes])
 
   const { weekStart, weekEnd, weekDayKeys } = React.useMemo(() => {
     const weekStart = dayjs(selectedDate).startOf("week").toDate()
@@ -528,7 +540,7 @@ function WorkdayV2() {
               {formatDateWithWeekday(selectedDate)}
             </div>
 
-            <div className="mt-6 w-full max-w-md">
+            <div className="mt-6 w-full max-w-2xl">
               <div className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 {selectedWeekday}
               </div>
@@ -537,19 +549,19 @@ function WorkdayV2() {
               </div>
             </div>
 
-            <div className="mt-6 grid w-full max-w-md gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-border/60 bg-card p-4">
-                <div className="flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  <Clock className="size-3.5" />
+            <div className="mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2">
+              <div className="flex flex-col items-center rounded-2xl border border-border/60 bg-card p-4 text-center">
+                <div className="flex items-center justify-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <Clock className="size-3.5 shrink-0" />
                   Horas trabalhadas
                 </div>
                 <div className="mt-2 text-2xl font-semibold tracking-tight">
                   {formatDurationMinutes(totalWorkedMinutes)}
                 </div>
               </div>
-              <div className="rounded-2xl border border-border/60 bg-card p-4">
-                <div className="flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  <ListTodo className="size-3.5" />
+              <div className="flex flex-col items-center rounded-2xl border border-border/60 bg-card p-4 text-center">
+                <div className="flex items-center justify-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <ListTodo className="size-3.5 shrink-0" />
                   Horas em tarefas
                 </div>
                 <div className="mt-2 text-2xl font-semibold tracking-tight">
@@ -558,7 +570,7 @@ function WorkdayV2() {
               </div>
             </div>
 
-            <div className="mt-4 w-full max-w-md rounded-2xl border border-border/60 bg-card p-4">
+            <div className="mt-4 w-full max-w-2xl rounded-2xl border border-border/60 bg-card p-4">
               <div className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Último ponto sugerido
               </div>
@@ -568,11 +580,11 @@ function WorkdayV2() {
             </div>
 
             <div className="mt-8 flex w-full flex-col items-center gap-5">
-              <div className="grid w-full max-w-md gap-3 sm:grid-cols-2">
+              <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-14 w-full justify-center gap-2 rounded-2xl border-border/80 px-5 text-base"
+                  className="h-14 w-full justify-center gap-2 rounded-2xl border-transparent bg-emerald-600 px-5 text-base text-white hover:bg-emerald-600/90 hover:text-white dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-500/90 dark:hover:text-emerald-950"
                   onClick={() => setPunchDrawerOpen(true)}
                 >
                   <Clock className="size-5 shrink-0" />
@@ -580,7 +592,7 @@ function WorkdayV2() {
                     <span className="text-sm font-semibold leading-none">
                       Bater ponto
                     </span>
-                    <span className="mt-1 text-[0.7rem] font-normal text-muted-foreground">
+                    <span className="mt-1 text-[0.7rem] font-normal text-white/80 dark:text-emerald-950/70">
                       {todayRecords.length} registros
                     </span>
                   </div>
@@ -588,7 +600,7 @@ function WorkdayV2() {
 
                 <Button
                   type="button"
-                  className="h-14 w-full justify-center gap-2 rounded-2xl px-5 text-base"
+                  className="h-14 w-full justify-center gap-2 rounded-2xl bg-indigo-600 px-5 text-base text-white hover:bg-indigo-600/90 dark:bg-indigo-500 dark:text-indigo-950 dark:hover:bg-indigo-500/90"
                   onClick={() => setTasksDrawerOpen(true)}
                 >
                   <ListChecks className="size-5 shrink-0" />
@@ -596,19 +608,36 @@ function WorkdayV2() {
                     <span className="text-sm font-semibold leading-none">
                       Tarefas
                     </span>
-                    <span className="mt-1 text-[0.7rem] font-normal text-primary-foreground/80">
+                    <span className="mt-1 text-[0.7rem] font-normal text-white/80 dark:text-indigo-950/70">
                       {activeEntries.length} tarefas
+                    </span>
+                  </div>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-14 w-full justify-center gap-2 rounded-2xl border-border/80 px-5 text-base"
+                  onClick={() => setNoteDialogOpen(true)}
+                >
+                  <StickyNote className="size-5 shrink-0" />
+                  <div className="flex flex-col items-start">
+                    <span className="text-sm font-semibold leading-none">
+                      Anotação
+                    </span>
+                    <span className="mt-1 text-[0.7rem] font-normal text-muted-foreground">
+                      {activeNote ? "Editar anotação" : "Adicionar anotação"}
                     </span>
                   </div>
                 </Button>
               </div>
 
-              <Separator className="w-full max-w-md" />
+              <Separator className="w-full max-w-2xl" />
 
               <Button
                 asChild
                 variant="secondary"
-                className="h-14 w-full max-w-md justify-between rounded-2xl px-5 text-base shadow-sm"
+                className="h-14 w-full max-w-2xl justify-between rounded-2xl px-5 text-base shadow-sm"
               >
                 <Link to="/history">
                   <div className="flex items-center gap-2">
@@ -649,6 +678,15 @@ function WorkdayV2() {
       <VacationDrawer
         open={vacationDrawerOpen}
         onOpenChange={setVacationDrawerOpen}
+      />
+
+      <DayNoteDialog
+        open={noteDialogOpen}
+        onOpenChange={setNoteDialogOpen}
+        date={selectedDate}
+        note={activeNote}
+        isLoading={dayNotesLoading}
+        onSave={(content) => saveNote(selectedDayKey, content).then(() => undefined)}
       />
     </div>
   )

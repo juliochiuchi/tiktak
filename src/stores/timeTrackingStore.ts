@@ -1,5 +1,6 @@
 import { dayjs } from "@/lib/dayjs"
 import {
+  type DayNote,
   type Project,
   type PunchRecord,
   type PunchType,
@@ -8,6 +9,7 @@ import {
   createId,
 } from "@/lib/time-tracking"
 import {
+  createDayNote,
   createProject,
   createPunchRecord,
   createTaskEntry,
@@ -15,6 +17,7 @@ import {
   deletePunchRecord,
   deleteTaskEntry,
   deleteVacation,
+  listDayNotes,
   listProjects,
   listPunchRecords,
   listTaskEntries,
@@ -22,6 +25,7 @@ import {
   migrateLocalPunchRecordsToSupabase,
   migrateLocalTaskEntriesToSupabase,
   upsertProjectsFromNames,
+  updateDayNote,
   updatePunchRecord,
   updateTaskEntry,
   updateVacation,
@@ -53,15 +57,23 @@ type VacationsState = {
   error: unknown
 }
 
+type DayNotesState = {
+  notes: DayNote[]
+  isLoading: boolean
+  error: unknown
+}
+
 let taskEntriesState: TaskEntriesState = { entries: [], isLoading: true, error: null }
 let punchRecordsState: PunchRecordsState = { records: [], isLoading: true, error: null }
 let projectsState: ProjectsState = { projects: [], isLoading: true, error: null }
 let vacationsState: VacationsState = { vacations: [], isLoading: true, error: null }
+let dayNotesState: DayNotesState = { notes: [], isLoading: true, error: null }
 
 const taskEntriesListeners = new Set<() => void>()
 const punchRecordsListeners = new Set<() => void>()
 const projectsListeners = new Set<() => void>()
 const vacationsListeners = new Set<() => void>()
+const dayNotesListeners = new Set<() => void>()
 
 function notifyTaskEntries() {
   for (const listener of taskEntriesListeners) listener()
@@ -77,6 +89,10 @@ function notifyProjects() {
 
 function notifyVacations() {
   for (const listener of vacationsListeners) listener()
+}
+
+function notifyDayNotes() {
+  for (const listener of dayNotesListeners) listener()
 }
 
 export function subscribeTaskEntries(listener: () => void) {
@@ -113,6 +129,15 @@ export function subscribeVacations(listener: () => void) {
 
 export function getVacationsSnapshot() {
   return vacationsState
+}
+
+export function subscribeDayNotes(listener: () => void) {
+  dayNotesListeners.add(listener)
+  return () => dayNotesListeners.delete(listener)
+}
+
+export function getDayNotesSnapshot() {
+  return dayNotesState
 }
 
 export async function reloadTaskEntries(): Promise<void> {
@@ -168,6 +193,19 @@ export async function reloadVacations(): Promise<void> {
     vacationsState = { ...vacationsState, isLoading: false, error }
   }
   notifyVacations()
+}
+
+export async function reloadDayNotes(): Promise<void> {
+  dayNotesState = { ...dayNotesState, isLoading: true, error: null }
+  notifyDayNotes()
+
+  try {
+    const notes = await listDayNotes()
+    dayNotesState = { notes, isLoading: false, error: null }
+  } catch (error) {
+    dayNotesState = { ...dayNotesState, isLoading: false, error }
+  }
+  notifyDayNotes()
 }
 
 export async function addTaskEntry(input: Omit<TaskEntry, "id" | "createdAt">): Promise<TaskEntry> {
@@ -391,9 +429,41 @@ export async function removeVacation(id: string): Promise<void> {
   notifyVacations()
 }
 
+export async function saveDayNote(date: string, content: string): Promise<DayNote> {
+  const existing = dayNotesState.notes.find((note) => note.date === date)
+
+  if (existing) {
+    const saved = await updateDayNote(existing.id, { content })
+    dayNotesState = {
+      ...dayNotesState,
+      notes: dayNotesState.notes.map((note) => (note.id === saved.id ? saved : note)),
+    }
+    notifyDayNotes()
+    return saved
+  }
+
+  const now = new Date().toISOString()
+  const note: DayNote = {
+    id: createId(),
+    date,
+    content,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  const saved = await createDayNote(note)
+  dayNotesState = {
+    ...dayNotesState,
+    notes: [saved, ...dayNotesState.notes.filter((item) => item.id !== saved.id)],
+  }
+  notifyDayNotes()
+  return saved
+}
+
 if (typeof window !== "undefined") {
   void reloadTaskEntries()
   void reloadPunchRecords()
   void reloadProjects()
   void reloadVacations()
+  void reloadDayNotes()
 }

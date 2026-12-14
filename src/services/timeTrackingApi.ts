@@ -1,11 +1,14 @@
 import { dayjs } from "@/lib/dayjs"
 import {
+  dayNoteSchema,
+  dayNotesSchema,
   projectSchema,
   projectsSchema,
   punchRecordsSchema,
   taskEntriesSchema,
   vacationSchema,
   vacationsSchema,
+  type DayNote,
   type Project,
   type PunchRecord,
   type TaskEntry,
@@ -45,6 +48,14 @@ type VacationRow = {
   init_date: string
   end_date: string
   created_at: string
+}
+
+type DayNoteRow = {
+  id: string
+  entry_date: string
+  content: string
+  created_at: string
+  updated_at: string
 }
 
 function toTaskEntry(row: TaskEntryRow): TaskEntry {
@@ -148,6 +159,26 @@ function toVacationRow(vacation: Vacation): VacationRow {
     init_date: vacation.initDate,
     end_date: vacation.endDate,
     created_at: vacation.createdAt,
+  }
+}
+
+function toDayNote(row: DayNoteRow): DayNote {
+  return {
+    id: row.id,
+    date: row.entry_date,
+    content: row.content ?? "",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+function toDayNoteRow(note: DayNote): DayNoteRow {
+  return {
+    id: note.id,
+    entry_date: note.date,
+    content: note.content,
+    created_at: note.createdAt,
+    updated_at: note.updatedAt,
   }
 }
 
@@ -355,4 +386,38 @@ export async function updateVacation(vacation: Vacation): Promise<Vacation> {
 
 export async function deleteVacation(id: string): Promise<void> {
   await supabaseHttp.delete("/vacation", { params: { id: `eq.${id}` } })
+}
+
+export async function listDayNotes(): Promise<DayNote[]> {
+  const response = await supabaseHttp.get<DayNoteRow[]>("/day_notes", {
+    params: { select: "*", order: "entry_date.desc" },
+  })
+  return dayNotesSchema.parse(response.data.map(toDayNote))
+}
+
+export async function createDayNote(note: DayNote): Promise<DayNote> {
+  const response = await supabaseHttp.post<DayNoteRow[]>("/day_notes", toDayNoteRow(note), {
+    params: { select: "*" },
+    headers: { Prefer: "return=representation" },
+  })
+  const row = response.data[0]
+  return dayNoteSchema.parse(toDayNote(row))
+}
+
+export async function updateDayNote(
+  id: string,
+  updates: Partial<Omit<DayNote, "id">>
+): Promise<DayNote> {
+  const rowUpdates: Partial<DayNoteRow> = {}
+  if (updates.date !== undefined) rowUpdates.entry_date = updates.date
+  if (updates.content !== undefined) rowUpdates.content = updates.content
+  if (updates.createdAt !== undefined) rowUpdates.created_at = updates.createdAt
+  rowUpdates.updated_at = new Date().toISOString()
+
+  const response = await supabaseHttp.patch<DayNoteRow[]>("/day_notes", rowUpdates, {
+    params: { id: `eq.${id}`, select: "*" },
+    headers: { Prefer: "return=representation" },
+  })
+  const row = response.data[0]
+  return dayNoteSchema.parse(toDayNote(row))
 }

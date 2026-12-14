@@ -22,6 +22,14 @@ export type TaskEntry = {
   createdAt: string
 }
 
+export type DayNote = {
+  id: string
+  date: string
+  content: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type Project = {
   id: string
   name: string
@@ -67,6 +75,16 @@ export const taskEntrySchema = z.object({
 })
 
 export const taskEntriesSchema = z.array(taskEntrySchema)
+
+export const dayNoteSchema = z.object({
+  id: z.string(),
+  date: z.string(),
+  content: z.string().default(""),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+export const dayNotesSchema = z.array(dayNoteSchema)
 
 export const projectSchema = z.object({
   id: z.string(),
