@@ -1,8 +1,9 @@
 import * as React from "react"
 import { Link, createFileRoute } from "@tanstack/react-router"
-import { ArrowRight, CalendarX2, Clock, ClipboardList, ListTodo, PanelLeft } from "lucide-react"
+import { ArrowRight, CalendarX2, Clock, ClipboardList, ListTodo, PanelLeft, StickyNote } from "lucide-react"
 
 import { DatePicker } from "@/components/app/date-picker"
+import { DayNoteDialog } from "@/components/app/day-note-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,6 +17,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { usePunchRecords } from "@/hooks/use-punch-records"
 import { useTaskEntries } from "@/hooks/use-task-entries"
+import { useDayNotes } from "@/hooks/use-day-notes"
 import { getRecordsForDay, getWorkedMinutesForDayClosed, isHolidayDay } from "@/lib/punch"
 import { getMinutesForDate } from "@/lib/tasks"
 import { dayjs } from "@/lib/dayjs"
@@ -38,7 +40,9 @@ type FilterMode = "single" | "range"
 function HistoryPage() {
   const { records } = usePunchRecords()
   const { entries } = useTaskEntries()
+  const { notes: dayNotes, isLoading: dayNotesLoading, saveNote } = useDayNotes()
   const [mode, setMode] = React.useState<FilterMode>("range")
+  const [noteDialogKey, setNoteDialogKey] = React.useState<string | null>(null)
   const [singleDate, setSingleDate] = React.useState<Date>(() => new Date())
   const [startDate, setStartDate] = React.useState<Date>(() => {
     const now = dayjs()
@@ -83,9 +87,15 @@ function HistoryPage() {
         isHoliday: isHolidayDay(records, dayKey),
         workedMinutes: getWorkedMinutesForDayClosed(records, dayKey),
         taskMinutes: getMinutesForDate(entries, dayKey),
+        note: dayNotes.find((note) => note.date === dayKey),
       }
     })
-  }, [entries, orderedDayKeys, records])
+  }, [entries, orderedDayKeys, records, dayNotes])
+
+  const activeNoteDate = React.useMemo(
+    () => (noteDialogKey ? parseDayKey(noteDialogKey) ?? new Date() : new Date()),
+    [noteDialogKey]
+  )
 
   return (
     <div className="space-y-8">
@@ -266,12 +276,23 @@ function HistoryPage() {
                     </div>
                   </div>
 
-                  <Badge className={cn(
-                    "w-fit",
-                    day.isHoliday ? "bg-teal-600/10 text-teal-700 dark:text-teal-300" : "bg-primary/10 text-primary"
-                  )}>
-                    {day.dayKey}
-                  </Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className={cn(
+                      "w-fit",
+                      day.isHoliday ? "bg-teal-600/10 text-teal-700 dark:text-teal-300" : "bg-primary/10 text-primary"
+                    )}>
+                      {day.dayKey}
+                    </Badge>
+                    <Button
+                      type="button"
+                      variant={day.note ? "secondary" : "outline"}
+                      className="h-9 gap-2 rounded-2xl px-3"
+                      onClick={() => setNoteDialogKey(day.dayKey)}
+                    >
+                      <StickyNote className="size-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">Anotação diária</span>
+                    </Button>
+                  </div>
                 </div>
 
                 <Separator />
@@ -413,6 +434,19 @@ function HistoryPage() {
           ))}
         </div>
       )}
+
+      <DayNoteDialog
+        open={noteDialogKey !== null}
+        onOpenChange={(open) => {
+          if (!open) setNoteDialogKey(null)
+        }}
+        date={activeNoteDate}
+        note={dayNotes.find((note) => note.date === noteDialogKey)}
+        isLoading={dayNotesLoading}
+        onSave={(content) =>
+          saveNote(noteDialogKey ?? "", content).then(() => undefined)
+        }
+      />
     </div>
   )
 }

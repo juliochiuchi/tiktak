@@ -19,6 +19,7 @@ export type TaskEntry = {
   logged: boolean
   jiraIssueKey: string
   branchName: string
+  jiraUrl: string
   createdAt: string
 }
 
@@ -86,6 +87,7 @@ export const taskEntrySchema = z.object({
   logged: z.boolean().default(false),
   jiraIssueKey: z.string().default(""),
   branchName: z.string().default(""),
+  jiraUrl: z.string().default(""),
   createdAt: z.string(),
 })
 

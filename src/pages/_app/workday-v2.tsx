@@ -110,6 +110,7 @@ const createTaskSchema = z.object({
   logged: z.boolean().default(false),
   jiraIssueKey: z.string().default(""),
   branchName: z.string().default(""),
+  jiraUrl: z.string().default(""),
 })
 
 type CreateTaskValues = z.input<typeof createTaskSchema>
@@ -1669,6 +1670,7 @@ function TasksDrawer({
       logged: false,
       jiraIssueKey: "",
       branchName: "",
+      jiraUrl: "",
     })
     setTaskDialogOpen(true)
   }
@@ -1692,6 +1694,7 @@ function TasksDrawer({
       logged: entry.logged ?? false,
       jiraIssueKey: entry.jiraIssueKey ?? "",
       branchName: entry.branchName ?? "",
+      jiraUrl: entry.jiraUrl ?? "",
     })
     setTaskDialogOpen(true)
   }
@@ -2105,6 +2108,7 @@ function TasksDrawer({
                     logged: Boolean(values.logged),
                     jiraIssueKey: (values.jiraIssueKey ?? "").trim(),
                     branchName: (values.branchName ?? "").trim(),
+                    jiraUrl: (values.jiraUrl ?? "").trim(),
                   }
 
                   if (editingId) {
@@ -2304,6 +2308,27 @@ function TasksDrawer({
                       <FormControl>
                         <Input
                           placeholder="Ex.: ABC-123"
+                          className="h-11 rounded-2xl"
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="jiraUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Link do Jira</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="url"
+                          inputMode="url"
+                          placeholder="Ex.: https://empresa.atlassian.net/browse/ABC-123"
                           className="h-11 rounded-2xl"
                           {...field}
                           value={field.value ?? ""}

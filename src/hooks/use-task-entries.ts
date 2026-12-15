@@ -18,6 +18,7 @@ type CreateTaskInput = {
   logged: boolean
   jiraIssueKey: string
   branchName: string
+  jiraUrl: string
 }
 
 export function useTaskEntries() {

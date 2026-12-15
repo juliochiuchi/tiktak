@@ -7,12 +7,15 @@ import {
   ListTodo,
   ArrowRight,
   Sparkles,
+  StickyNote,
 } from "lucide-react"
 
 import { DatePicker } from "@/components/app/date-picker"
+import { FixedNoteDialog } from "@/components/app/fixed-note-dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { useFixedNotes } from "@/hooks/use-fixed-note"
 import { dayjs } from "@/lib/dayjs"
 import { getDayKey } from "@/lib/time"
 
@@ -22,6 +25,8 @@ export const Route = createFileRoute("/_app/")({
 
 function Index() {
   const [selectedDate, setSelectedDate] = React.useState<Date>(() => new Date())
+  const [fixedNoteOpen, setFixedNoteOpen] = React.useState(false)
+  const { isLoading: fixedNotesLoading } = useFixedNotes()
   const selectedDayKey = getDayKey(selectedDate)
 
   return (
@@ -37,7 +42,7 @@ function Index() {
         </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           to="/workday-v2"
           search={{ date: getDayKey(new Date()) }}
@@ -118,6 +123,34 @@ function Index() {
             </CardContent>
           </Card>
         </Link>
+
+        <button
+          type="button"
+          onClick={() => setFixedNoteOpen(true)}
+          className="group cursor-pointer text-left"
+        >
+          <Card className="h-full overflow-hidden border-border/70 transition-all hover:border-border hover:bg-muted/30 hover:shadow-sm">
+            <CardContent className="flex h-full flex-col gap-4 p-5">
+              <div className="grid size-11 place-items-center rounded-2xl bg-muted">
+                <StickyNote className="size-5 text-muted-foreground" />
+              </div>
+              <div className="space-y-1">
+                <span className="text-base font-semibold tracking-tight">
+                  Criar nota fixa
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  Anote algo que fica sempre disponível, em qualquer dia.
+                </p>
+              </div>
+              <div className="mt-auto flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Nova nota
+                </span>
+                <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </CardContent>
+          </Card>
+        </button>
       </div>
 
       <Card className="overflow-hidden border-border/70 bg-card/90">
@@ -180,6 +213,12 @@ function Index() {
           </div>
         </CardContent>
       </Card>
+
+      <FixedNoteDialog
+        open={fixedNoteOpen}
+        onOpenChange={setFixedNoteOpen}
+        isLoading={fixedNotesLoading}
+      />
     </div>
   )
 }

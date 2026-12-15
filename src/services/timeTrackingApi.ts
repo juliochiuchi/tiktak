@@ -32,6 +32,7 @@ type TaskEntryRow = {
   logged: boolean
   jira_issue_key: string | null
   branch_name: string | null
+  jira_url: string | null
   created_at: string
 }
 
@@ -90,6 +91,7 @@ function toTaskEntry(row: TaskEntryRow): TaskEntry {
     logged: row.logged,
     jiraIssueKey: row.jira_issue_key ?? "",
     branchName: row.branch_name ?? "",
+    jiraUrl: row.jira_url ?? "",
     createdAt: row.created_at,
   }
 }
@@ -105,6 +107,7 @@ function toTaskEntryRow(entry: TaskEntry): TaskEntryRow {
     logged: entry.logged,
     jira_issue_key: entry.jiraIssueKey,
     branch_name: entry.branchName,
+    jira_url: entry.jiraUrl,
     created_at: entry.createdAt,
   }
 }
@@ -270,6 +273,7 @@ export async function updateTaskEntry(
   if (updates.logged !== undefined) rowUpdates.logged = updates.logged
   if (updates.jiraIssueKey !== undefined) rowUpdates.jira_issue_key = updates.jiraIssueKey
   if (updates.branchName !== undefined) rowUpdates.branch_name = updates.branchName
+  if (updates.jiraUrl !== undefined) rowUpdates.jira_url = updates.jiraUrl
   if (updates.createdAt !== undefined) rowUpdates.created_at = updates.createdAt
 
   const response = await supabaseHttp.patch<TaskEntryRow[]>("/task_entries", rowUpdates, {

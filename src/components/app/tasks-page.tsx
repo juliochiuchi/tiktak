@@ -57,6 +57,7 @@ const createTaskSchema = z.object({
   logged: z.boolean().default(false),
   jiraIssueKey: z.string().default(""),
   branchName: z.string().default(""),
+  jiraUrl: z.string().default(""),
 })
 
 type CreateTaskValues = z.input<typeof createTaskSchema>
@@ -190,6 +191,7 @@ export function TasksPage({
       logged: false,
       jiraIssueKey: "",
       branchName: "",
+      jiraUrl: "",
     })
     setOpen(true)
   }
@@ -213,6 +215,7 @@ export function TasksPage({
       logged: entry.logged ?? false,
       jiraIssueKey: entry.jiraIssueKey ?? "",
       branchName: entry.branchName ?? "",
+      jiraUrl: entry.jiraUrl ?? "",
     })
     setOpen(true)
   }
@@ -386,6 +389,7 @@ export function TasksPage({
                     logged: Boolean(values.logged),
                     jiraIssueKey: (values.jiraIssueKey ?? "").trim(),
                     branchName: (values.branchName ?? "").trim(),
+                    jiraUrl: (values.jiraUrl ?? "").trim(),
                   }
 
                   if (editingId) {
@@ -561,6 +565,7 @@ export function TasksPage({
                             field.onChange(checked)
                             if (!checked) {
                               form.setValue("jiraIssueKey", "", { shouldValidate: true })
+                              form.setValue("jiraUrl", "", { shouldValidate: true })
                             }
                           }}
                         />
@@ -578,6 +583,28 @@ export function TasksPage({
                       <FormControl>
                         <Input
                           placeholder="Ex.: ABC-123"
+                          className="h-11 rounded-2xl"
+                          disabled={!logged}
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="jiraUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Link do Jira</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="url"
+                          inputMode="url"
+                          placeholder="Ex.: https://empresa.atlassian.net/browse/ABC-123"
                           className="h-11 rounded-2xl"
                           disabled={!logged}
                           {...field}
@@ -758,6 +785,7 @@ export function TasksPage({
                                     await updateEntry(entry.id, {
                                       logged: checked,
                                       jiraIssueKey: checked ? entry.jiraIssueKey : "",
+                                      jiraUrl: checked ? entry.jiraUrl : "",
                                     })
                                     toast({
                                       title: "Sucesso!",

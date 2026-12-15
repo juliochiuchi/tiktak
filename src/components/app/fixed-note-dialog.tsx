@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Hash, Pin, Plus, Save, Trash2, X } from "lucide-react"
+import { ChevronDown, Hash, Pin, Plus, Save, Trash2, X } from "lucide-react"
 
 import { ConfirmDialog } from "@/components/app/confirm-dialog"
 import { RichTextEditor } from "@/components/app/rich-text-editor"
@@ -24,7 +24,7 @@ import { useFixedNotes } from "@/hooks/use-fixed-note"
 import { useToast } from "@/hooks/use-toast"
 import { formatTags, parseTags } from "@/lib/fixed-note-tags"
 import type { FixedNote } from "@/lib/time-tracking"
-import { sanitizeHtml } from "@/lib/utils"
+import { cn, sanitizeHtml } from "@/lib/utils"
 
 const NO_FOLDER = "__none__"
 
@@ -44,7 +44,7 @@ export function FixedNoteDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(88dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[44rem]"
+        className="flex h-[min(92dvh,56rem)] w-[calc(100vw-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[56rem]"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         {isLoading ? (
@@ -67,12 +67,19 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
   const { toast } = useToast()
   const editorRef = React.useRef<HTMLDivElement>(null)
 
-  const isEditing = Boolean(note)
+  const [currentNote, setCurrentNote] = React.useState<FixedNote | null>(note)
+  const isEditing = Boolean(currentNote)
+
   const [folderValue, setFolderValue] = React.useState(note?.folderId ?? NO_FOLDER)
   const [tags, setTags] = React.useState<string[]>(() => parseTags(note?.hashtags ?? ""))
-  const [initialHashtags] = React.useState(() => formatTags(parseTags(note?.hashtags ?? "")))
-  const [initialContent] = React.useState(() => sanitizeHtml(note?.content ?? ""))
+  const [initialHashtags, setInitialHashtags] = React.useState(() =>
+    formatTags(parseTags(note?.hashtags ?? ""))
+  )
+  const [initialContent, setInitialContent] = React.useState(() =>
+    sanitizeHtml(note?.content ?? "")
+  )
   const [content, setContent] = React.useState(initialContent)
+  const [detailsOpen, setDetailsOpen] = React.useState(false)
   const [isCreatingFolder, setIsCreatingFolder] = React.useState(false)
   const [newFolderName, setNewFolderName] = React.useState("")
   const [isSavingFolder, setIsSavingFolder] = React.useState(false)
@@ -86,8 +93,13 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
   const isDirty = isEditing
     ? content !== initialContent ||
       hashtagsValue !== initialHashtags ||
-      folderValue !== (note?.folderId ?? NO_FOLDER)
+      folderValue !== (currentNote?.folderId ?? NO_FOLDER)
     : Boolean(content.trim()) || tags.length > 0 || folderValue !== NO_FOLDER
+
+  const folderLabel =
+    folderValue === NO_FOLDER
+      ? "Sem pasta"
+      : folders.find((folder) => folder.id === folderValue)?.name ?? "Sem pasta"
 
   async function handleCreateFolder() {
     const normalizedName = newFolderName.trim()
@@ -124,32 +136,34 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
 
   async function handleSave() {
     const folderId = folderValue === NO_FOLDER ? null : folderValue
+    const sanitized = sanitizeHtml(content)
     setIsSaving(true)
     try {
-      if (isEditing && note) {
-        await updateNote(note.id, {
-          folderId,
-          hashtags: hashtagsValue,
-          content: sanitizeHtml(content),
-        })
-        toast({
-          title: "Sucesso!",
-          description: "Nota atualizada.",
-          variant: "success",
-        })
-      } else {
-        await createNote({
-          folderId,
-          hashtags: hashtagsValue,
-          content: sanitizeHtml(content),
-        })
-        toast({
-          title: "Sucesso!",
-          description: "Nota criada.",
-          variant: "success",
-        })
-      }
-      onClose()
+      const wasEditing = isEditing
+      const saved = currentNote
+        ? await updateNote(currentNote.id, {
+            folderId,
+            hashtags: hashtagsValue,
+            content: sanitized,
+          })
+        : await createNote({
+            folderId,
+            hashtags: hashtagsValue,
+            content: sanitized,
+          })
+
+      const savedContent = sanitizeHtml(saved.content)
+      setCurrentNote(saved)
+      setInitialContent(savedContent)
+      setInitialHashtags(formatTags(parseTags(saved.hashtags)))
+      setContent(savedContent)
+      setTags(parseTags(saved.hashtags))
+
+      toast({
+        title: "Sucesso!",
+        description: wasEditing ? "Nota atualizada." : "Nota criada.",
+        variant: "success",
+      })
     } catch {
       toast({
         title: "Não foi possível salvar",
@@ -162,9 +176,9 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
   }
 
   async function handleDelete() {
-    if (!note) return
+    if (!currentNote) return
     try {
-      await deleteNote(note.id)
+      await deleteNote(currentNote.id)
       toast({
         title: "Sucesso!",
         description: "Nota excluída.",
@@ -198,86 +212,116 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
             Sempre disponível, independente do dia ou da data
           </DialogDescription>
         </DialogHeader>
+        <span className="shrink-0 self-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+          {statusText}
+        </span>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 sm:p-6">
-        <div className="space-y-3">
-          <label className="text-sm font-medium">Pasta</label>
-          <Select.Root value={folderValue} onValueChange={setFolderValue}>
-            <SelectTrigger className="h-11 rounded-2xl">
-              <SelectValue placeholder="Selecione uma pasta" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_FOLDER}>Sem pasta</SelectItem>
-              {folders.map((folder) => (
-                <SelectItem key={folder.id} value={folder.id}>
-                  {folder.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select.Root>
+        <div className="shrink-0 overflow-hidden rounded-2xl border border-border/70">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((value) => !value)}
+            aria-expanded={detailsOpen}
+            className="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-muted/50"
+          >
+            <ChevronDown
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground transition-transform",
+                detailsOpen && "rotate-180"
+              )}
+            />
+            Pasta e hashtags
+            <span className="ml-auto truncate pl-2 text-xs font-normal text-muted-foreground">
+              {folderLabel}
+            </span>
+          </button>
 
-          <div className="space-y-3 rounded-2xl border border-dashed border-border p-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="text-sm text-muted-foreground">
-                Não encontrou a pasta?
+          {detailsOpen ? (
+            <div className="space-y-4 border-t border-border/70 p-4">
+              <div className="space-y-3">
+                <label className="text-sm font-medium">Pasta</label>
+                <Select.Root value={folderValue} onValueChange={setFolderValue}>
+                  <SelectTrigger className="h-11 rounded-2xl">
+                    <SelectValue placeholder="Selecione uma pasta" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_FOLDER}>Sem pasta</SelectItem>
+                    {folders.map((folder) => (
+                      <SelectItem key={folder.id} value={folder.id}>
+                        {folder.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select.Root>
+
+                <div className="space-y-3 rounded-2xl border border-dashed border-border p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-sm text-muted-foreground">
+                      Não encontrou a pasta?
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsCreatingFolder((current) => !current)}
+                    >
+                      <Plus className="size-4" />
+                      {isCreatingFolder ? "Cancelar" : "Criar pasta"}
+                    </Button>
+                  </div>
+
+                  {isCreatingFolder ? (
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <Input
+                        value={newFolderName}
+                        onChange={(event) => setNewFolderName(event.target.value)}
+                        placeholder="Nome da pasta"
+                        className="h-11 rounded-2xl"
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return
+                          event.preventDefault()
+                          void handleCreateFolder()
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        className="h-11 rounded-2xl px-5"
+                        onClick={() => void handleCreateFolder()}
+                        disabled={isSavingFolder}
+                      >
+                        Salvar
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsCreatingFolder((current) => !current)}
-              >
-                <Plus className="size-4" />
-                {isCreatingFolder ? "Cancelar" : "Criar pasta"}
-              </Button>
-            </div>
 
-            {isCreatingFolder ? (
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Input
-                  value={newFolderName}
-                  onChange={(event) => setNewFolderName(event.target.value)}
-                  placeholder="Nome da pasta"
-                  className="h-11 rounded-2xl"
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return
-                    event.preventDefault()
-                    void handleCreateFolder()
-                  }}
-                />
-                <Button
-                  type="button"
-                  className="h-11 rounded-2xl px-5"
-                  onClick={() => void handleCreateFolder()}
-                  disabled={isSavingFolder}
+              <div className="space-y-2">
+                <label
+                  htmlFor="fixed-note-hashtags"
+                  className="flex items-center gap-1.5 text-sm font-medium"
                 >
-                  Salvar
-                </Button>
+                  <Hash className="size-3.5 text-muted-foreground" />
+                  Hashtags
+                </label>
+                <TagInput
+                  id="fixed-note-hashtags"
+                  value={tags}
+                  onChange={setTags}
+                  placeholder="#trabalho, #ideias"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Comece com # e finalize com vírgula, espaço ou Enter.
+                </p>
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
 
-        <div className="space-y-2">
-          <label htmlFor="fixed-note-hashtags" className="flex items-center gap-1.5 text-sm font-medium">
-            <Hash className="size-3.5 text-muted-foreground" />
-            Hashtags
-          </label>
-          <TagInput
-            id="fixed-note-hashtags"
-            value={tags}
-            onChange={setTags}
-            placeholder="#trabalho, #ideias"
-          />
-          <p className="text-xs text-muted-foreground">
-            Comece com # e finalize com vírgula, espaço ou Enter.
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Nota</label>
-          <div className="h-64">
+        <div className="flex min-h-[16rem] flex-1 flex-col gap-2">
+          <label className="shrink-0 text-sm font-medium">Nota</label>
+          <div className="min-h-0 flex-1">
             <RichTextEditor
               ref={editorRef}
               value={content}
@@ -289,7 +333,7 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
       </div>
 
       <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-border/60 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex items-center justify-between gap-3 sm:justify-start">
+        <div>
           {isEditing ? (
             <ConfirmDialog
               title="Excluir nota?"
@@ -308,7 +352,6 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
               </Button>
             </ConfirmDialog>
           ) : null}
-          <span className="text-xs text-muted-foreground">{statusText}</span>
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
@@ -319,7 +362,7 @@ function FixedNoteForm({ note, onClose }: FixedNoteFormProps) {
             disabled={isSaving}
           >
             <X className="size-4" />
-            Cancelar
+            Fechar
           </Button>
           <Button
             type="button"
@@ -355,9 +398,8 @@ function FixedNoteSkeleton({ isEditing }: { isEditing: boolean }) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-5 sm:p-6">
-        <div className="h-11 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-11 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+        <div className="h-12 shrink-0 animate-pulse rounded-2xl bg-muted" />
+        <div className="min-h-[16rem] flex-1 animate-pulse rounded-2xl bg-muted" />
       </div>
 
       <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/60 p-4 sm:p-5">
