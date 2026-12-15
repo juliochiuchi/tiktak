@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link, createFileRoute } from "@tanstack/react-router"
-import { ArrowRight, CalendarX2, Clock, ClipboardList, ListTodo, PanelLeft, StickyNote } from "lucide-react"
+import { ArrowRight, CalendarX2, Clock, ClipboardList, ExternalLink, ListTodo, PanelLeft, StickyNote } from "lucide-react"
 
 import { DatePicker } from "@/components/app/date-picker"
 import { DayNoteDialog } from "@/components/app/day-note-dialog"
@@ -374,12 +374,12 @@ function HistoryPage() {
                             <ul className="divide-y">
                               {day.tasks.map((task) => (
                                 <li key={task.id}>
-                                  <Link
-                                    to="/workday-v2"
-                                    search={{ date: day.dayKey }}
-                                    className="flex flex-col gap-2 p-4 transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:flex-row sm:items-center sm:justify-between"
-                                  >
-                                    <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-col gap-2 p-4 transition-colors hover:bg-muted/50 focus-within:bg-muted/50 sm:flex-row sm:items-center sm:justify-between">
+                                    <Link
+                                      to="/workday-v2"
+                                      search={{ date: day.dayKey }}
+                                      className="min-w-0 flex-1 space-y-1 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    >
                                       <div className="wrap-break-word text-sm font-medium sm:truncate">
                                         {task.description}
                                       </div>
@@ -415,11 +415,24 @@ function HistoryPage() {
                                           ) : null}
                                         </div>
                                       ) : null}
+                                    </Link>
+                                    <div className="flex shrink-0 flex-wrap items-center gap-3">
+                                      {task.jiraUrl ? (
+                                        <a
+                                          href={task.jiraUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                                        >
+                                          <ExternalLink className="size-3.5" />
+                                          Acessar o Jira
+                                        </a>
+                                      ) : null}
+                                      <div className="text-sm font-medium">
+                                        {formatDurationMinutes(task.durationMinutes)}
+                                      </div>
                                     </div>
-                                    <div className="shrink-0 text-sm font-medium">
-                                      {formatDurationMinutes(task.durationMinutes)}
-                                    </div>
-                                  </Link>
+                                  </div>
                                 </li>
                               ))}
                             </ul>

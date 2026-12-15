@@ -17,6 +17,7 @@ import {
   Check,
   Search,
   Copy,
+  ExternalLink,
   ListChecks,
   PlaneTakeoff,
   Pin,
@@ -1930,6 +1931,18 @@ function TasksDrawer({
                           </Badge>
                         ) : null
 
+                        const jiraLink = entry.jiraUrl ? (
+                          <a
+                            href={entry.jiraUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                          >
+                            <ExternalLink className="size-3.5" />
+                            Acessar o Jira
+                          </a>
+                        ) : null
+
                         return (
                           <Card
                             key={entry.id}
@@ -1951,10 +1964,11 @@ function TasksDrawer({
                                     )}
                                   </div>
                                 </div>
-                                {jiraBadge || branchBadge ? (
+                                {jiraBadge || branchBadge || jiraLink ? (
                                   <div className="flex flex-wrap items-center gap-2">
                                     {jiraBadge}
                                     {branchBadge}
+                                    {jiraLink}
                                   </div>
                                 ) : null}
                               </div>
