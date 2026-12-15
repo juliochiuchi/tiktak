@@ -664,7 +664,7 @@ function WorkdayV2() {
                   <StickyNote className="size-5 shrink-0" />
                   <div className="flex flex-col items-start">
                     <span className="text-sm font-semibold leading-none">
-                      Anotação diária
+                      Anotação do dia
                     </span>
                     <span className="mt-1 text-[0.7rem] font-normal text-muted-foreground">
                       {activeNote ? "Editar anotação" : "Adicionar anotação"}

@@ -290,7 +290,7 @@ function HistoryPage() {
                       onClick={() => setNoteDialogKey(day.dayKey)}
                     >
                       <StickyNote className="size-4 text-muted-foreground" />
-                      <span className="text-sm font-medium">Anotação diária</span>
+                      <span className="text-sm font-medium">Anotação do dia</span>
                     </Button>
                   </div>
                 </div>
