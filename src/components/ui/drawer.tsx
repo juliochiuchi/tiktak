@@ -33,7 +33,7 @@ function DrawerContent({
       <DrawerOverlay />
       <Dialog.Content
         className={cn(
-          "fixed z-50 overflow-y-auto border bg-card shadow-lg outline-none",
+          "tt-scroll fixed z-50 overflow-y-auto border bg-card shadow-lg outline-none",
           isHorizontal &&
             "inset-y-0 w-[min(22rem,85vw)]",
           isVertical &&
