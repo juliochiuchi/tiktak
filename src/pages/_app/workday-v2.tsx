@@ -273,9 +273,6 @@ function WorkdayV2() {
   const targetWorkedMinutes = 8 * 60
   const firstEntryRecord = todayRecords.find((r) => r.type === "in")
   const lastRecord = todayRecords.at(-1)
-  const selectedWeekday =
-    formatDateWithWeekday(selectedDate).split(",")[0] ?? ""
-  const selectedDateLabel = dayjs(selectedDate).format("DD/MM/YYYY")
 
   const suggestedLastPunch = React.useMemo(() => {
     if (todayRecords.length === 0) return "Inicie uma entrada"
@@ -572,15 +569,6 @@ function WorkdayV2() {
               {formatDateWithWeekday(selectedDate)}
             </div>
 
-            <div className="mt-6 w-full max-w-2xl">
-              <div className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                {selectedWeekday}
-              </div>
-              <div className="mt-1 text-xl font-semibold tracking-tight">
-                {selectedDateLabel}
-              </div>
-            </div>
-
             <div className="mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2">
               <div className="flex flex-col items-center rounded-2xl border border-border/60 bg-card p-4 text-center">
                 <div className="flex items-center justify-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -700,7 +688,7 @@ function WorkdayV2() {
                         Encerrar workday
                       </span>
                       <span className="mt-1 text-[0.7rem] font-normal text-muted-foreground">
-                        Finalizar e ver resumo do dia
+                        Finalizar e ver resumo da semana
                       </span>
                     </div>
                   </div>
@@ -1085,6 +1073,8 @@ function PunchDrawer({
   const [draftType, setDraftType] = React.useState<"in" | "out" | "holiday">("in")
   const [draftDate, setDraftDate] = React.useState<Date>(() => new Date())
   const [draftTime, setDraftTime] = React.useState("00:00")
+  const [isManualOpen, setIsManualOpen] = React.useState(false)
+  const [manualTime, setManualTime] = React.useState("")
 
   React.useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 1000)
@@ -1253,6 +1243,51 @@ function PunchDrawer({
     }
   }
 
+  async function handleManualPunch() {
+    if (hasHolidayRecordForDay(records, getDayKey(dayDate))) {
+      toast({
+        title: "Não permitido",
+        description: "Este dia já possui feriado cadastrado. Não é permitido bater ponto.",
+        variant: "error",
+      })
+      return
+    }
+
+    const time = parseTimeInput(manualTime)
+    if (!time) {
+      toast({
+        title: "Horário inválido",
+        description: "Informe a hora e o minuto no formato HH:MM.",
+        variant: "error",
+      })
+      return
+    }
+
+    const timestamp = dayjs(dayDate)
+      .hour(time.hours)
+      .minute(time.minutes)
+      .second(0)
+      .millisecond(0)
+      .toDate()
+
+    try {
+      await addRecord(nextType, timestamp)
+      toast({
+        title: "Sucesso!",
+        description: `${nextType === "in" ? "Entrada" : "Saída"} registrada às ${formatClockTime(timestamp)}.`,
+        variant: "success",
+      })
+      setManualTime("")
+      setIsManualOpen(false)
+    } catch {
+      toast({
+        title: "Não foi possível registrar",
+        description: "Tente novamente.",
+        variant: "error",
+      })
+    }
+  }
+
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <DrawerContent side="left" className="w-[min(24rem,90vw)] p-0">
@@ -1358,6 +1393,63 @@ function PunchDrawer({
                   <primaryAction.Icon className="size-4" />
                   {primaryAction.label}
                 </Button>
+                <Button
+                  type="button"
+                  onClick={() => setIsManualOpen((value) => !value)}
+                  variant="outline"
+                  className="h-11 w-full justify-center rounded-2xl px-5 text-sm"
+                >
+                  <Clock className="size-4" />
+                  Batida manual
+                </Button>
+                {isManualOpen ? (
+                  <form
+                    className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-left"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void handleManualPunch()
+                    }}
+                  >
+                    <div className="flex flex-col gap-3">
+                      <label className="space-y-1.5">
+                        <span className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                          Hora e minuto
+                        </span>
+                        <TimeInput
+                          value={manualTime}
+                          onChange={setManualTime}
+                          placeholder="HH:MM"
+                          className="h-10 min-w-0 rounded-xl bg-background"
+                        />
+                      </label>
+                      <p className="text-xs text-muted-foreground">
+                        Informe o horário exato para registrar {nextType === "in" ? "a entrada" : "a saída"} do dia selecionado.
+                      </p>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-9 w-full rounded-xl px-3 sm:w-auto"
+                          onClick={() => {
+                            setIsManualOpen(false)
+                            setManualTime("")
+                          }}
+                        >
+                          <X className="size-4" />
+                          Cancelar
+                        </Button>
+                        <Button
+                          type="submit"
+                          className="h-9 w-full rounded-xl px-3 sm:w-auto"
+                          disabled={!parseTimeInput(manualTime)}
+                        >
+                          <Check className="size-4" />
+                          {primaryAction.label}
+                        </Button>
+                      </div>
+                    </div>
+                  </form>
+                ) : null}
                 <Button
                   onClick={handleHolidayPunch}
                   variant="outline"
