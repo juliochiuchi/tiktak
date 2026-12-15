@@ -10,7 +10,7 @@ import {
   StickyNote,
 } from "lucide-react"
 
-import { FixedNotesDrawer } from "@/components/app/fixed-notes-drawer"
+import { FixedNotesModal } from "@/components/app/fixed-notes-modal"
 import { ThemeToggle } from "@/components/app/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent } from "@/components/ui/drawer"
@@ -131,7 +131,7 @@ export function TopNav() {
         </div>
       </div>
 
-      <FixedNotesDrawer open={notesOpen} onOpenChange={setNotesOpen} />
+      <FixedNotesModal open={notesOpen} onOpenChange={setNotesOpen} />
     </header>
   )
 }

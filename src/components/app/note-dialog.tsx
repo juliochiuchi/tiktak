@@ -39,7 +39,7 @@ export function NoteDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(88dvh,42rem)] w-[calc(100vw-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[42rem]"
+        className="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-1rem)]"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         {isLoading ? (
