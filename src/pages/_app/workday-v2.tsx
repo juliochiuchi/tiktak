@@ -68,7 +68,7 @@ import { useTaskEntries } from "@/hooks/use-task-entries"
 import { useProjects } from "@/hooks/use-projects"
 import { useVacations } from "@/hooks/use-vacations"
 import { useDayNotes } from "@/hooks/use-day-notes"
-import { useFixedNote } from "@/hooks/use-fixed-note"
+import { useFixedNotes } from "@/hooks/use-fixed-note"
 import {
   getRecordsForDay,
   getWorkedMinutesForDay,
@@ -198,11 +198,9 @@ function WorkdayV2() {
     saveNote,
   } = useDayNotes()
   const {
-    note: fixedNote,
-    isLoading: fixedNoteLoading,
-    reload: reloadFixedNote,
-    saveNote: saveFixedNote,
-  } = useFixedNote()
+    isLoading: fixedNotesLoading,
+    reload: reloadFixedNotes,
+  } = useFixedNotes()
 
   const selectedDayKey = getDayKey(selectedDate)
   const activeNote = dayNotes.find((note) => note.date === selectedDayKey)
@@ -218,14 +216,14 @@ function WorkdayV2() {
     void reloadProjects()
     void reloadVacations()
     void reloadDayNotes()
-    void reloadFixedNote()
+    void reloadFixedNotes()
   }, [
     reloadPunchRecords,
     reloadTaskEntries,
     reloadProjects,
     reloadVacations,
     reloadDayNotes,
-    reloadFixedNote,
+    reloadFixedNotes,
   ])
 
   const { weekStart, weekEnd, weekDayKeys } = React.useMemo(() => {
@@ -378,7 +376,7 @@ function WorkdayV2() {
             onClick={() => setFixedNoteDialogOpen(true)}
           >
             <Pin className="size-4" />
-            Notas fixas
+            Criar nota fixa
           </Button>
         </div>
       </header>
@@ -676,7 +674,7 @@ function WorkdayV2() {
                   <StickyNote className="size-5 shrink-0" />
                   <div className="flex flex-col items-start">
                     <span className="text-sm font-semibold leading-none">
-                      Anotação
+                      Anotação diária
                     </span>
                     <span className="mt-1 text-[0.7rem] font-normal text-muted-foreground">
                       {activeNote ? "Editar anotação" : "Adicionar anotação"}
@@ -745,9 +743,7 @@ function WorkdayV2() {
       <FixedNoteDialog
         open={fixedNoteDialogOpen}
         onOpenChange={setFixedNoteDialogOpen}
-        note={fixedNote ?? undefined}
-        isLoading={fixedNoteLoading}
-        onSave={(content) => saveFixedNote(content).then(() => undefined)}
+        isLoading={fixedNotesLoading}
       />
     </div>
   )

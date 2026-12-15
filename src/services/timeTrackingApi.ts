@@ -2,6 +2,8 @@ import { dayjs } from "@/lib/dayjs"
 import {
   dayNoteSchema,
   dayNotesSchema,
+  fixedNoteFolderSchema,
+  fixedNoteFoldersSchema,
   fixedNoteSchema,
   fixedNotesSchema,
   projectSchema,
@@ -12,6 +14,7 @@ import {
   vacationsSchema,
   type DayNote,
   type FixedNote,
+  type FixedNoteFolder,
   type Project,
   type PunchRecord,
   type TaskEntry,
@@ -61,8 +64,16 @@ type DayNoteRow = {
   updated_at: string
 }
 
+type FixedNoteFolderRow = {
+  id: string
+  name: string
+  created_at: string
+}
+
 type FixedNoteRow = {
   id: string
+  folder_id: string | null
+  hashtags: string | null
   content: string
   created_at: string
   updated_at: string
@@ -192,9 +203,27 @@ function toDayNoteRow(note: DayNote): DayNoteRow {
   }
 }
 
+function toFixedNoteFolder(row: FixedNoteFolderRow): FixedNoteFolder {
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.created_at,
+  }
+}
+
+function toFixedNoteFolderRow(folder: FixedNoteFolder): FixedNoteFolderRow {
+  return {
+    id: folder.id,
+    name: folder.name,
+    created_at: folder.createdAt,
+  }
+}
+
 function toFixedNote(row: FixedNoteRow): FixedNote {
   return {
     id: row.id,
+    folderId: row.folder_id ?? null,
+    hashtags: row.hashtags ?? "",
     content: row.content ?? "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -204,6 +233,8 @@ function toFixedNote(row: FixedNoteRow): FixedNote {
 function toFixedNoteRow(note: FixedNote): FixedNoteRow {
   return {
     id: note.id,
+    folder_id: note.folderId,
+    hashtags: note.hashtags,
     content: note.content,
     created_at: note.createdAt,
     updated_at: note.updatedAt,
@@ -450,6 +481,26 @@ export async function updateDayNote(
   return dayNoteSchema.parse(toDayNote(row))
 }
 
+export async function listFixedNoteFolders(): Promise<FixedNoteFolder[]> {
+  const response = await supabaseHttp.get<FixedNoteFolderRow[]>("/fixed_note_folders", {
+    params: { select: "*", order: "name.asc" },
+  })
+  return fixedNoteFoldersSchema.parse(response.data.map(toFixedNoteFolder))
+}
+
+export async function createFixedNoteFolder(folder: FixedNoteFolder): Promise<FixedNoteFolder> {
+  const response = await supabaseHttp.post<FixedNoteFolderRow[]>(
+    "/fixed_note_folders",
+    toFixedNoteFolderRow(folder),
+    {
+      params: { select: "*" },
+      headers: { Prefer: "return=representation" },
+    }
+  )
+  const row = response.data[0]
+  return fixedNoteFolderSchema.parse(toFixedNoteFolder(row))
+}
+
 export async function listFixedNotes(): Promise<FixedNote[]> {
   const response = await supabaseHttp.get<FixedNoteRow[]>("/fixed_notes", {
     params: { select: "*", order: "created_at.asc" },
@@ -475,6 +526,8 @@ export async function updateFixedNote(
   updates: Partial<Omit<FixedNote, "id">>
 ): Promise<FixedNote> {
   const rowUpdates: Partial<FixedNoteRow> = {}
+  if (updates.folderId !== undefined) rowUpdates.folder_id = updates.folderId
+  if (updates.hashtags !== undefined) rowUpdates.hashtags = updates.hashtags
   if (updates.content !== undefined) rowUpdates.content = updates.content
   if (updates.createdAt !== undefined) rowUpdates.created_at = updates.createdAt
   rowUpdates.updated_at = new Date().toISOString()
@@ -485,4 +538,8 @@ export async function updateFixedNote(
   })
   const row = response.data[0]
   return fixedNoteSchema.parse(toFixedNote(row))
+}
+
+export async function deleteFixedNote(id: string): Promise<void> {
+  await supabaseHttp.delete("/fixed_notes", { params: { id: `eq.${id}` } })
 }

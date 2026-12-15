@@ -7,8 +7,10 @@ import {
   Home,
   Menu,
   PanelLeft,
+  StickyNote,
 } from "lucide-react"
 
+import { FixedNotesDrawer } from "@/components/app/fixed-notes-drawer"
 import { ThemeToggle } from "@/components/app/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent } from "@/components/ui/drawer"
@@ -28,6 +30,7 @@ const items: NavItem[] = [
 
 export function TopNav() {
   const [open, setOpen] = React.useState(false)
+  const [notesOpen, setNotesOpen] = React.useState(false)
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/70 backdrop-blur-xl">
@@ -114,9 +117,21 @@ export function TopNav() {
               </div>
             </DrawerContent>
           </Drawer.Root>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-xl"
+            onClick={() => setNotesOpen(true)}
+            aria-label="Abrir notas fixas"
+          >
+            <StickyNote className="size-4" />
+          </Button>
           <ThemeToggle />
         </div>
       </div>
+
+      <FixedNotesDrawer open={notesOpen} onOpenChange={setNotesOpen} />
     </header>
   )
 }

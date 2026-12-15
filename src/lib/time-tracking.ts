@@ -30,8 +30,16 @@ export type DayNote = {
   updatedAt: string
 }
 
+export type FixedNoteFolder = {
+  id: string
+  name: string
+  createdAt: string
+}
+
 export type FixedNote = {
   id: string
+  folderId: string | null
+  hashtags: string
   content: string
   createdAt: string
   updatedAt: string
@@ -93,8 +101,18 @@ export const dayNoteSchema = z.object({
 
 export const dayNotesSchema = z.array(dayNoteSchema)
 
+export const fixedNoteFolderSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  createdAt: z.string(),
+})
+
+export const fixedNoteFoldersSchema = z.array(fixedNoteFolderSchema)
+
 export const fixedNoteSchema = z.object({
   id: z.string(),
+  folderId: z.string().nullish().transform((v) => v ?? null),
+  hashtags: z.string().default(""),
   content: z.string().default(""),
   createdAt: z.string(),
   updatedAt: z.string(),

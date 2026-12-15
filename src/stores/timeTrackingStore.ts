@@ -2,6 +2,7 @@ import { dayjs } from "@/lib/dayjs"
 import {
   type DayNote,
   type FixedNote,
+  type FixedNoteFolder,
   type Project,
   type PunchRecord,
   type PunchType,
@@ -12,14 +13,17 @@ import {
 import {
   createDayNote,
   createFixedNote,
+  createFixedNoteFolder,
   createProject,
   createPunchRecord,
   createTaskEntry,
   createVacation,
+  deleteFixedNote,
   deletePunchRecord,
   deleteTaskEntry,
   deleteVacation,
   listDayNotes,
+  listFixedNoteFolders,
   listFixedNotes,
   listProjects,
   listPunchRecords,
@@ -67,8 +71,9 @@ type DayNotesState = {
   error: unknown
 }
 
-type FixedNoteState = {
-  note: FixedNote | null
+type FixedNotesState = {
+  folders: FixedNoteFolder[]
+  notes: FixedNote[]
   isLoading: boolean
   error: unknown
 }
@@ -78,14 +83,14 @@ let punchRecordsState: PunchRecordsState = { records: [], isLoading: true, error
 let projectsState: ProjectsState = { projects: [], isLoading: true, error: null }
 let vacationsState: VacationsState = { vacations: [], isLoading: true, error: null }
 let dayNotesState: DayNotesState = { notes: [], isLoading: true, error: null }
-let fixedNoteState: FixedNoteState = { note: null, isLoading: true, error: null }
+let fixedNotesState: FixedNotesState = { folders: [], notes: [], isLoading: true, error: null }
 
 const taskEntriesListeners = new Set<() => void>()
 const punchRecordsListeners = new Set<() => void>()
 const projectsListeners = new Set<() => void>()
 const vacationsListeners = new Set<() => void>()
 const dayNotesListeners = new Set<() => void>()
-const fixedNoteListeners = new Set<() => void>()
+const fixedNotesListeners = new Set<() => void>()
 
 function notifyTaskEntries() {
   for (const listener of taskEntriesListeners) listener()
@@ -107,8 +112,8 @@ function notifyDayNotes() {
   for (const listener of dayNotesListeners) listener()
 }
 
-function notifyFixedNote() {
-  for (const listener of fixedNoteListeners) listener()
+function notifyFixedNotes() {
+  for (const listener of fixedNotesListeners) listener()
 }
 
 export function subscribeTaskEntries(listener: () => void) {
@@ -156,13 +161,13 @@ export function getDayNotesSnapshot() {
   return dayNotesState
 }
 
-export function subscribeFixedNote(listener: () => void) {
-  fixedNoteListeners.add(listener)
-  return () => fixedNoteListeners.delete(listener)
+export function subscribeFixedNotes(listener: () => void) {
+  fixedNotesListeners.add(listener)
+  return () => fixedNotesListeners.delete(listener)
 }
 
-export function getFixedNoteSnapshot() {
-  return fixedNoteState
+export function getFixedNotesSnapshot() {
+  return fixedNotesState
 }
 
 export async function reloadTaskEntries(): Promise<void> {
@@ -233,17 +238,20 @@ export async function reloadDayNotes(): Promise<void> {
   notifyDayNotes()
 }
 
-export async function reloadFixedNote(): Promise<void> {
-  fixedNoteState = { ...fixedNoteState, isLoading: true, error: null }
-  notifyFixedNote()
+export async function reloadFixedNotes(): Promise<void> {
+  fixedNotesState = { ...fixedNotesState, isLoading: true, error: null }
+  notifyFixedNotes()
 
   try {
-    const notes = await listFixedNotes()
-    fixedNoteState = { note: notes[0] ?? null, isLoading: false, error: null }
+    const [folders, notes] = await Promise.all([
+      listFixedNoteFolders(),
+      listFixedNotes(),
+    ])
+    fixedNotesState = { folders, notes, isLoading: false, error: null }
   } catch (error) {
-    fixedNoteState = { ...fixedNoteState, isLoading: false, error }
+    fixedNotesState = { ...fixedNotesState, isLoading: false, error }
   }
-  notifyFixedNote()
+  notifyFixedNotes()
 }
 
 export async function addTaskEntry(input: Omit<TaskEntry, "id" | "createdAt">): Promise<TaskEntry> {
@@ -498,28 +506,78 @@ export async function saveDayNote(date: string, content: string): Promise<DayNot
   return saved
 }
 
-export async function saveFixedNote(content: string): Promise<FixedNote> {
-  const existing = fixedNoteState.note
-
-  if (existing) {
-    const saved = await updateFixedNote(existing.id, { content })
-    fixedNoteState = { ...fixedNoteState, note: saved }
-    notifyFixedNote()
-    return saved
+export async function addFixedNoteFolderByName(name: string): Promise<FixedNoteFolder> {
+  const normalizedName = name.trim()
+  if (!normalizedName) {
+    throw new Error("Folder name is required")
   }
 
+  const existing = fixedNotesState.folders.find(
+    (folder) => folder.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase()
+  )
+  if (existing) return existing
+
+  const folder: FixedNoteFolder = {
+    id: createId(),
+    name: normalizedName,
+    createdAt: new Date().toISOString(),
+  }
+
+  const saved = await createFixedNoteFolder(folder)
+  fixedNotesState = {
+    ...fixedNotesState,
+    folders: [...fixedNotesState.folders, saved].sort((a, b) => a.name.localeCompare(b.name)),
+  }
+  notifyFixedNotes()
+  return saved
+}
+
+type FixedNoteInput = {
+  folderId: string | null
+  hashtags: string
+  content: string
+}
+
+export async function addFixedNote(input: FixedNoteInput): Promise<FixedNote> {
   const now = new Date().toISOString()
   const note: FixedNote = {
     id: createId(),
-    content,
+    folderId: input.folderId,
+    hashtags: input.hashtags,
+    content: input.content,
     createdAt: now,
     updatedAt: now,
   }
 
   const saved = await createFixedNote(note)
-  fixedNoteState = { ...fixedNoteState, note: saved }
-  notifyFixedNote()
+  fixedNotesState = {
+    ...fixedNotesState,
+    notes: [...fixedNotesState.notes, saved],
+  }
+  notifyFixedNotes()
   return saved
+}
+
+export async function editFixedNote(
+  id: string,
+  updates: FixedNoteInput
+): Promise<FixedNote> {
+  const saved = await updateFixedNote(id, updates)
+  fixedNotesState = {
+    ...fixedNotesState,
+    notes: fixedNotesState.notes.map((note) => (note.id === id ? saved : note)),
+  }
+  notifyFixedNotes()
+  return saved
+}
+
+export async function removeFixedNote(id: string): Promise<void> {
+  await deleteFixedNote(id)
+  fixedNotesState = {
+    ...fixedNotesState,
+    notes: fixedNotesState.notes.filter((note) => note.id !== id),
+  }
+  notifyFixedNotes()
 }
 
 if (typeof window !== "undefined") {
@@ -528,5 +586,5 @@ if (typeof window !== "undefined") {
   void reloadProjects()
   void reloadVacations()
   void reloadDayNotes()
-  void reloadFixedNote()
+  void reloadFixedNotes()
 }

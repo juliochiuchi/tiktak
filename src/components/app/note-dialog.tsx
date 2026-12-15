@@ -11,25 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
-
-function sanitizeHtml(html: string) {
-  if (!html || typeof window === "undefined") return html ?? ""
-  const doc = new DOMParser().parseFromString(html, "text/html")
-  doc
-    .querySelectorAll("script, style, iframe, object, embed")
-    .forEach((node) => node.remove())
-  doc.body.querySelectorAll("*").forEach((node) => {
-    for (const attribute of Array.from(node.attributes)) {
-      const name = attribute.name.toLowerCase()
-      const value = attribute.value.toLowerCase()
-      if (name.startsWith("on")) node.removeAttribute(attribute.name)
-      if ((name === "href" || name === "src") && value.startsWith("javascript:")) {
-        node.removeAttribute(attribute.name)
-      }
-    }
-  })
-  return doc.body.innerHTML
-}
+import { sanitizeHtml } from "@/lib/utils"
 
 type NoteDialogProps = {
   open: boolean
@@ -57,7 +39,7 @@ export function NoteDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(88dvh,42rem)] w-[calc(100vw-2.5rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[42rem]"
+        className="flex h-[min(88dvh,42rem)] w-[calc(100vw-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[42rem]"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         {isLoading ? (
