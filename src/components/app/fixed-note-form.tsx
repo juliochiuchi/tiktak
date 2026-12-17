@@ -186,6 +186,23 @@ export function FixedNoteForm({
       : "Tudo salvo"
     : "Preencha os campos para criar"
 
+  const saveRef = React.useRef<() => void>(() => {})
+  saveRef.current = () => {
+    if (isDirty && !isSaving) void handleSave()
+  }
+
+  React.useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault()
+        saveRef.current()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [])
+
   return (
     <>
       <div className="flex shrink-0 items-center gap-2 px-5 py-3">

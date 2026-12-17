@@ -39,7 +39,7 @@ export function NoteDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-h-[calc(100dvh-1rem)]"
+        className="flex h-[min(90dvh,48rem)] max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[min(90dvh,48rem)]"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         {isLoading ? (
@@ -111,6 +111,23 @@ function NoteEditor({
       setIsSaving(false)
     }
   }
+
+  const saveRef = React.useRef<() => void>(() => {})
+  saveRef.current = () => {
+    if (isDirty && !isSaving) void handleSave()
+  }
+
+  React.useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault()
+        saveRef.current()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [])
 
   return (
     <>
